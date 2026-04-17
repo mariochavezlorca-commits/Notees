@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neon Life Organizer PRO</title>
+
+<style>
+:root{
+  --bg:#0a0a12;
+  --glass:rgba(255,255,255,0.05);
+  --primary:#00f5ff;
+  --accent:#ff007a;
+  --text:#fff;
+}
+
+body{
+
+  .welcome{
+  position:fixed;
+  width:100%;
+  height:100%;
+  background:#0a0a12;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  z-index:100;
+}
+
+  margin:0;
+  font-family:Segoe UI;
+  background:linear-gradient(135deg,#0a0a12,#1a0f2a);
+  color:var(--text);
+}
+
+/* HEADER */
+.header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:15px;
+  backdrop-filter:blur(10px);
+}
+
+.menu-btn{
+  font-size:22px;
+  cursor:pointer;
+}
+
+/* SIDEBAR */
+.sidebar{
+  position:fixed;
+  top:0;
+  left:-100%;
+  width:70%;
+  height:100%;
+  background:#111;
+  padding:20px;
+  transition:0.3s;
+  z-index:10;
+}
+
+.sidebar.active{
+  left:0;
+}
+
+/* MAIN */
+.main{
+  padding:15px;
+  padding-bottom:80px;
+}
+
+/* CARDS */
+.card{
+  background:var(--glass);
+  backdrop-filter:blur(12px);
+  padding:15px;
+  border-radius:15px;
+  margin-bottom:15px;
+  box-shadow:0 0 20px #000;
+  animation:fadeIn 0.4s;
+}
+
+@keyframes fadeIn{
+  from{opacity:0; transform:translateY(10px);}
+  to{opacity:1; transform:translateY(0);}
+}
+
+/* INPUTS */
+input{
+  width:65%;
+  padding:10px;
+  border:none;
+  border-radius:10px;
+}
+
+button{
+  padding:10px;
+  border:none;
+  border-radius:10px;
+  background:var(--primary);
+  cursor:pointer;
+}
+
+/* TASK */
+.task{
+  display:flex;
+  justify-content:space-between;
+  margin-top:10px;
+  padding:10px;
+  border-radius:10px;
+  background:rgba(0,0,0,0.3);
+}
+
+.completed{
+  text-decoration:line-through;
+  opacity:0.5;
+}
+
+/* PROGRESS */
+.progress{
+  height:10px;
+  background:#333;
+  border-radius:10px;
+  overflow:hidden;
+}
+
+.bar{
+  height:100%;
+  background:var(--accent);
+}
+
+/* BOTTOM NAV */
+.nav{
+  position:fixed;
+  bottom:0;
+  width:100%;
+  display:flex;
+  justify-content:space-around;
+  background:rgba(0,0,0,0.6);
+  backdrop-filter:blur(10px);
+  padding:10px;
+}
+
+.nav button{
+  background:none;
+  color:var(--text);
+}
+
+.nav button.active{
+  color:var(--primary);
+}
+</style>
+</head>
+
+<body>
+
+<div id="welcome" class="welcome">
+  <div class="card">
+    <h2>Bienvenido a NEON PRO</h2>
+    <p>¿Cómo te llamas?</p>
+    <input id="username" placeholder="Tu nombre">
+    <button onclick="saveName()">Continuar</button>
+  </div>
+</div>
+
+<div class="header">
+  <div class="menu-btn" onclick="toggleMenu()">☰</div>
+  <h2>NEON PRO</h2>
+</div>
+
+<div class="sidebar" id="menu">
+  <h3>Menú</h3>
+  <p onclick="show('dashboard')">Dashboard</p>
+  <p onclick="show('tasks')">Tareas</p>
+  <p onclick="show('expenses')">Gastos</p>
+</div>
+
+<div class="main">
+
+<!-- DASHBOARD -->
+<div id="dashboard" class="view">
+  <div class="card">
+    <h3>Progreso</h3>
+    <div class="progress"><div id="bar" class="bar"></div></div>
+    <p id="percent"></p>
+  </div>
+
+  <div class="card">
+    <h3>Total Gastos</h3>
+    <h2 id="total">$0</h2>
+  </div>
+</div>
+
+<!-- TASKS -->
+<div id="tasks" class="view" style="display:none">
+  <div class="card">
+    <input id="taskInput" placeholder="Nueva tarea">
+    <button onclick="addTask()">+</button>
+
+    <div id="taskList"></div>
+  </div>
+</div>
+
+<!-- EXPENSES -->
+<div id="expenses" class="view" style="display:none">
+  <div class="card">
+    <input id="expName" placeholder="Concepto">
+    <input id="expAmount" type="number" placeholder="$">
+    <button onclick="addExpense()">+</button>
+
+    <div id="expList"></div>
+  </div>
+</div>
+
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="nav">
+  <button onclick="show('dashboard')" class="active">🏠</button>
+  <button onclick="show('tasks')">✔</button>
+  <button onclick="show('expenses')">$</button>
+</div>
+
+<script>
+
+let tasks = JSON.parse(localStorage.getItem("tasks"))||[];
+let expenses = JSON.parse(localStorage.getItem("expenses"))||[];
+
+/* MENU */
+function toggleMenu(){
+  document.getElementById("menu").classList.toggle("active");
+}
+
+/* NAV */
+function show(view){
+  document.querySelectorAll(".view").forEach(v=>v.style.display="none");
+  document.getElementById(view).style.display="block";
+}
+
+/* TASKS */
+function addTask(){
+  let text=document.getElementById("taskInput").value;
+  if(!text) return;
+
+  tasks.push({text,done:false});
+  save(); render();
+}
+
+function toggle(i){
+  tasks[i].done=!tasks[i].done;
+  save(); render();
+}
+
+function delTask(i){
+  tasks.splice(i,1);
+  save(); render();
+}
+
+/* EXPENSES */
+function addExpense(){
+  let name=document.getElementById("expName").value;
+  let amount=parseFloat(document.getElementById("expAmount").value);
+
+  if(!name || amount<=0) return;
+
+  expenses.push({name,amount});
+  save(); render();
+}
+
+function delExp(i){
+  expenses.splice(i,1);
+  save(); render();
+}
+
+/* RENDER */
+function render(){
+  let list=document.getElementById("taskList");
+  list.innerHTML="";
+  let done=0;
+
+  tasks.forEach((t,i)=>{
+    if(t.done) done++;
+    list.innerHTML+=`
+      <div class="task ${t.done?'completed':''}">
+        ${t.text}
+        <div>
+          <button onclick="toggle(${i})">✔</button>
+          <button onclick="delTask(${i})">✖</button>
+        </div>
+      </div>`;
+  });
+
+  let percent=tasks.length?(done/tasks.length)*100:0;
+  document.getElementById("bar").style.width=percent+"%";
+  document.getElementById("percent").innerText=Math.round(percent)+"%";
+
+  let el=document.getElementById("expList");
+  el.innerHTML="";
+  let total=0;
+
+  expenses.forEach((e,i)=>{
+    total+=e.amount;
+    el.innerHTML+=`
+      <div class="task">
+        ${e.name} - $${e.amount}
+        <button onclick="delExp(${i})">✖</button>
+      </div>`;
+  });
+
+  document.getElementById("total").innerText="$"+total.toFixed(2);
+}
+
+/* SAVE */
+function save(){
+  localStorage.setItem("tasks",JSON.stringify(tasks));
+  localStorage.setItem("expenses",JSON.stringify(expenses));
+}
+
+render();
+let user = localStorage.getItem("user");
+
+/* INICIO */
+if(user){
+  document.getElementById("welcome").style.display="none";
+  setUser();
+}
+
+/* GUARDAR NOMBRE */
+function saveName(){
+  let name = document.getElementById("username").value;
+
+  if(name.trim() === ""){
+    alert("Escribe tu nombre");
+    return;
+  }
+
+  localStorage.setItem("user", name);
+  document.getElementById("welcome").style.display="none";
+  setUser();
+}
+
+/* MOSTRAR NOMBRE */
+function setUser(){
+  let name = localStorage.getItem("user");
+  let header = document.querySelector(".header h2");
+  header.innerText = "Hola, " + name;
+}
+function pedirNotificaciones(){
+  if("Notification" in window){
+    Notification.requestPermission().then(p=>{
+      if(p === "granted"){
+        new Notification("Notificaciones activadas 🔔");
+      }
+    });
+  }
+}
+pedirNotificaciones();
+
+</script>
+
+</body>
+</html>
